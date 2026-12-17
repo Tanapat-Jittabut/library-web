@@ -1,6 +1,15 @@
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const main = document.querySelector('main'), nav = document.querySelector('nav');
 let me = null, note = '';
+const car = document.getElementById('car');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const drive = (a, b, load, ms = 900) => new Promise(done => {
+  if (still) return done();
+  car.style.cssText = `--a:${a};--b:${b};--t:${ms}ms`;
+  car.className = 'run' + (load ? ' load' : '');
+  setTimeout(() => { car.className = ''; car.style.cssText = ''; done(); }, ms);
+});
+car.onclick = () => { if (car.className) return; car.className = 'honk'; setTimeout(() => car.className = '', 500); };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const date = v => v ? new Date(v).toLocaleString('th-TH') : 'ยังไม่คืน';
 const field = (n, l, type = 'text', max = 100) => `<label>${l}<input name="${n}" type="${type}" maxlength="${max}" required></label>`;
@@ -26,7 +35,7 @@ async function render() {
     if (p === 'home' || p === 'books') {
       const books = check(await db.from('book_status').select().order('book_id'));
       out = p === 'home'
-        ? `<p>${me ? 'สวัสดี ' + h(me.fullname) : 'ยืมและคืนหนังสือได้จากมือถือ'}</p><p>หนังสือ ${books.length} เล่ม ว่าง ${books.filter(b => !b.borrowed).length} เล่ม</p><a class="btn" href="#books">เลือกหนังสือ</a>`
+        ? `<section class="hero"><p class="hi">${me ? 'สวัสดี ' + h(me.fullname) : 'ยืมและคืนหนังสือได้จากมือถือ'}</p><div class="plate"><b>ว่าง ${books.filter(b => !b.borrowed).length}</b><span>จาก ${books.length} เล่ม</span></div><a class="btn" href="#books">เลือกหนังสือ</a></section>`
         : books.map(b => card(`<h2>${h(b.title)}</h2>${h(b.author)}<p>${b.borrowed ? 'หนังสือถูกยืมแล้ว' : 'หนังสือว่าง สามารถยืมได้'}</p>`,
             !b.borrowed && me && !admin ? `<a class="btn" href="#borrow-${b.book_id}">ยืม</a>` : '', b.borrowed ? 'out' : '')).join('');
     } else if (p === 'borrow') {
@@ -46,7 +55,8 @@ async function render() {
       out = check(await query).map(r => card(`<h2>${h(r.books.title)}</h2>${admin ? 'ผู้ยืม ' + h(r.profiles.fullname) + '<br>' : ''}ยืม ${date(r.borrow_date)}<br>คืน ${date(r.return_date)}`,
         p === 'return' ? `<button data-return="${r.borrow_id}">คืน</button>` : '')).join('');
     }
-    main.innerHTML = (note ? `<p class="msg">${h(note)}</p>` : '') + `<h1>${menu[p] ?? 'ยืมหนังสือ'}</h1>` + (out || '<p>ยังไม่มีรายการ</p>');
+    main.dataset.page = p;
+    main.innerHTML = (note ? `<p class="msg">${h(note)}</p>` : '') + `<h1>${menu[p] ?? 'ยืมหนังสือ'}</h1>` + (out || '<p class="empty">ยังไม่มีรายการ</p>');
     note = '';
   } catch (e) { main.innerHTML = `<p class="msg">เกิดข้อผิดพลาด: ${h(e.message)}</p>`; }
 }
@@ -60,16 +70,22 @@ main.addEventListener('submit', async e => {
     if (p === 'register') {
       if (!v.fullname || !/^\d{9,10}$/.test(v.phone) || v.password.length < 6) throw Error('กรอกให้ครบ รหัสผ่าน 6 ตัวขึ้นไป เบอร์โทร 9-10 หลัก');
       check(await db.auth.signUp({ email: v.email, password: v.password, options: { data: { fullname: v.fullname, phone: v.phone } } }));
+      await drive('0px', '110vw', false, 700);
       go('books', 'สมัครสมาชิกแล้ว');
+      drive('-220px', '0px', false, 700);
     } else if (p === 'login' || p === 'admin') {
       const { user } = check(await db.auth.signInWithPassword({ email: v.email, password: v.password }));
       const { role } = check(await db.from('profiles').select('role').eq('id', user.id).single());
       if (role !== (p === 'admin' ? 'admin' : 'member')) { await db.auth.signOut(); throw Error('บัญชีนี้ใช้หน้าเข้าสู่ระบบนี้ไม่ได้'); }
+      await drive('0px', '110vw', false, 700);
       go(p === 'admin' ? 'borrowed' : 'books', 'เข้าสู่ระบบแล้ว');
+      drive('-220px', '0px', false, 700);
     } else if (p === 'borrow') {
       const { error } = await db.from('borrows').insert({ book_id: Number(f.dataset.id) });
       if (error) throw error.code === '23505' ? Error('หนังสือถูกยืมแล้ว') : error;
+      await drive('0px', '110vw', true);
       go('return', 'ยืมหนังสือแล้ว');
+      drive('-220px', '0px');
     } else {
       if (!v.title || !v.author) throw Error('กรอกข้อมูลให้ครบ');
       check(await db.from('books').insert(v));
@@ -81,7 +97,9 @@ main.addEventListener('click', async e => {
   const id = e.target.dataset.return;
   if (!id) return;
   const { error } = await db.rpc('return_book', { p_id: Number(id) });
-  error ? alert(error.message) : go('history', 'คืนหนังสือแล้ว');
+  if (error) return alert(error.message);
+  go('history', 'คืนหนังสือแล้ว');
+  drive('110vw', '0px', true, 1100);
 });
 addEventListener('hashchange', render);
 render();
