@@ -1,11 +1,156 @@
-@import url('https://fonts.googleapis.com/css2?family=Mitr:wght@300;500&display=swap');
-*{box-sizing:border-box}body{margin:0;font-family:Mitr,sans-serif;font-weight:300;background:#eef3f1;color:#18312c;line-height:1.6}
-header{background:#14574a;color:#fff;padding:14px 16px}nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-nav a{color:#fff;text-decoration:none;padding:4px 10px;border-radius:4px}nav a.on{background:#f2c14e;color:#18312c}
-main{max-width:640px;margin:auto;padding:16px}h1,h2{font-weight:500}h2{font-size:1.05rem;margin:0}
-article{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;padding:14px;margin-bottom:10px;border-left:8px solid #2e9e6b}
-article.out{border-color:#c8553d}label{display:block;margin-bottom:12px}
-input{display:block;width:100%;padding:10px;font:inherit;border:1px solid #8aa39d;border-radius:4px}
-button,.btn{background:#14574a;color:#fff;border:0;border-radius:4px;padding:10px 20px;font:inherit;text-decoration:none;cursor:pointer}
-.msg{background:#fdeec2;padding:10px}
-select{display:block;width:100%;padding:10px;font:inherit}
+:root {
+    --forest: #12453b;
+    --forest-dark: #0b2d26;
+    --sage: #e9f0ec;
+    --cream: #fbf9f3;
+    --paper: #fffdf8;
+    --amber: #f2c14e;
+    --amber-dark: #d99b1e;
+    --terracotta: #c8553d;
+    --emerald: #268a5e;
+    --ink: #162b27;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Mitr', sans-serif;
+    font-weight: 300;
+    background-color: var(--cream);
+    background-image:
+      radial-gradient(#d5dfd9 1px, transparent 1px),
+      radial-gradient(#e4ebe7 1px, var(--cream) 1px);
+    background-size: 28px 28px;
+    background-position: 0 0, 14px 14px;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-body {
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  /* Book Spine Card Effect */
+  .book-card {
+    background: var(--paper);
+    border: 1px solid #dce5e0;
+    border-radius: 16px;
+    position: relative;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    box-shadow: 0 4px 14px -4px rgba(18, 69, 59, 0.08);
+  }
+
+  .book-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -8px rgba(18, 69, 59, 0.16);
+  }
+
+  /* Tiny Book Van Track & Animation */
+  .road-stage {
+    background: linear-gradient(180deg, #dff0ea 0%, #eef6f2 62%, #4a5553 62%, #394240 100%);
+    border-bottom: 3px solid #26302e;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .road-dashes {
+    position: absolute;
+    bottom: 11px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background-image: linear-gradient(to right, #f2c14e 55%, transparent 55%);
+    background-size: 36px 3px;
+    opacity: 0.85;
+  }
+
+  .book-van-wrapper {
+    position: absolute;
+    bottom: 11px;
+    left: 88px;
+    width: 146px;
+    height: 46px;
+    z-index: 20;
+    transition: left 1.15s cubic-bezier(0.34, 1.35, 0.64, 1);
+    will-change: left, transform;
+  }
+
+  .book-van-wrapper.driving {
+    animation: vanBounce 0.2s infinite alternate ease-in-out;
+  }
+
+  /* Uploaded pixel car faces LEFT naturally: flip horizontally when driving RIGHT */
+  .book-van-wrapper.facing-right .van-flip {
+    transform: scaleX(-1);
+  }
+
+  .pixel-art {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .van-flip {
+    transition: transform 0.28s ease;
+    transform-origin: center center;
+  }
+
+  @keyframes vanBounce {
+    0% { transform: translateY(0px) rotate(0deg); }
+    100% { transform: translateY(-2.5px) rotate(-0.8deg); }
+  }
+
+  .wheel-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .driving .wheel-spin {
+    animation: spinWheel 0.35s linear infinite;
+  }
+
+  @keyframes spinWheel {
+    to { transform: rotate(360deg); }
+  }
+
+  .exhaust-puff {
+    opacity: 0;
+    transform-origin: center;
+  }
+
+  .driving .exhaust-puff {
+    animation: puffOut 0.6s ease-out infinite;
+  }
+
+  @keyframes puffOut {
+    0% { opacity: 0.8; transform: translate(0, 0) scale(0.5); }
+    100% { opacity: 0; transform: translate(-18px, -10px) scale(1.6); }
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--sage);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #9fb5ad;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--forest);
+  }
+
+  /* Floating Book Badge Animation */
+  @keyframes popIn {
+    0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .animate-pop {
+    animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }

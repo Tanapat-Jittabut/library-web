@@ -1,5 +1,977 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ห้องสมุด</title><link rel="stylesheet" href="style.css"></head><body>
-<header><b>ห้องสมุดของเรา</b><nav></nav></header><main>กำลังโหลด</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script src="config.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ห้องสมุดของเรา — ระบบยืม-คืนหนังสือพร้อมรถส่งหนังสือ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body class="antialiased selection:bg-[#f2c14e] selection:text-[#12453b]">
+
+  <!-- Top Header & Interactive Mini Bookmobile Track -->
+  <header class="sticky top-0 z-40 shadow-md">
+    <div class="bg-[#12453b] text-white px-4 py-3 sm:px-6">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#f2c14e] text-[#12453b] flex items-center justify-center shadow-inner">
+            <i data-lucide="book-open-check" class="w-6 h-6 stroke-[2.2]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-medium tracking-tight leading-none">ห้องสมุดของเรา</h1>
+              <span class="text-[11px] bg-white/15 text-[#f2c14e] px-2 py-0.5 rounded-full font-normal">Bookmobile Express</span>
+            </div>
+            <p class="text-xs text-emerald-100/80 mt-0.5 font-body">ยืม-คืนหนังสือพร้อมบริการรถตู้ห้องสมุดเคลื่อนที่</p>
+          </div>
+        </div>
+
+        <!-- Navigation Pills -->
+        <nav class="flex items-center gap-1.5 bg-[#0b2d26]/70 p-1 rounded-xl border border-white/10" aria-label="เมนูหลัก">
+          <button type="button" data-tab="catalog" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-normal transition flex items-center gap-1.5 bg-[#f2c14e] text-[#12453b] font-medium shadow-sm">
+            <i data-lucide="library" class="w-4 h-4"></i>
+            <span>ชั้นหนังสือ</span>
+          </button>
+          <button type="button" data-tab="borrowed" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-normal transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+            <span>กำลังยืม</span>
+            <span id="nav-borrowed-count" class="ml-0.5 bg-[#c8553d] text-white text-xs px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+          <button type="button" data-tab="add" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-normal transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>เพิ่มหนังสือ</span>
+          </button>
+          <button type="button" data-tab="history" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-normal transition flex items-center gap-1.5 text-white/90 hover:bg-white/10">
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span>ประวัติรถวิ่ง</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Interactive Road Stage with Tiny Library Car -->
+    <div id="road-stage" class="road-stage h-24 w-full select-none">
+      <div class="max-w-5xl mx-auto h-full relative px-4">
+        <!-- Decorative Clouds & Sun -->
+        <div class="absolute top-2.5 left-1/4 text-white/80 pointer-events-none">
+          <svg width="46" height="18" viewBox="0 0 46 18" fill="currentColor"><path d="M10 18h28a7 7 0 0 0 1-13.9A10 10 0 0 0 20 2a8 8 0 0 0-7.5 5.3A5.5 5.5 0 0 0 10 18z"/></svg>
+        </div>
+        <div class="absolute top-2 right-1/3 text-white/70 pointer-events-none">
+          <svg width="36" height="14" viewBox="0 0 46 18" fill="currentColor"><path d="M10 18h28a7 7 0 0 0 1-13.9A10 10 0 0 0 20 2a8 8 0 0 0-7.5 5.3A5.5 5.5 0 0 0 10 18z"/></svg>
+        </div>
+
+        <!-- Left Stop: Library Building -->
+        <div id="station-library" class="absolute bottom-6 left-3 sm:left-5 flex flex-col items-center z-10">
+          <div class="bg-[#12453b] text-white text-[10px] px-2 py-0.5 rounded-full shadow mb-1 flex items-center gap-1 border border-[#f2c14e]/50">
+            <span>🏛️ ห้องสมุดกลาง</span>
+          </div>
+          <svg width="68" height="44" viewBox="0 0 68 44" fill="none">
+            <polygon points="34,2 4,16 64,16" fill="#c8553d"/>
+            <rect x="8" y="16" width="52" height="26" rx="2" fill="#fffdf8" stroke="#12453b" stroke-width="2"/>
+            <rect x="14" y="20" width="6" height="18" fill="#d5dfd9"/>
+            <rect x="25" y="20" width="6" height="18" fill="#d5dfd9"/>
+            <rect x="37" y="20" width="6" height="18" fill="#d5dfd9"/>
+            <rect x="48" y="20" width="6" height="18" fill="#d5dfd9"/>
+            <rect x="29" y="28" width="10" height="14" rx="1" fill="#f2c14e"/>
+          </svg>
+        </div>
+
+        <!-- Center Status Speech Bubble -->
+        <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-max max-w-[90vw]">
+          <div id="van-status-pill" class="bg-white/95 backdrop-blur-sm border border-[#12453b]/20 text-[#12453b] px-3.5 py-1 rounded-full shadow-sm text-xs sm:text-sm flex items-center gap-2 transition-all">
+            <span id="van-status-dot" class="w-2 h-2 rounded-full bg-[#268a5e]"></span>
+            <span id="van-status-text">รถห้องสมุดจอดรอรับคำสั่งยืม-คืนหนังสืออยู่ที่หน้าห้องสมุด</span>
+          </div>
+        </div>
+
+        <!-- Right Stop: Reader's House -->
+        <div id="station-reader" class="absolute bottom-6 right-3 sm:right-5 flex flex-col items-center z-10">
+          <div class="bg-[#c8553d] text-white text-[10px] px-2 py-0.5 rounded-full shadow mb-1 flex items-center gap-1">
+            <span>🏡 บ้านนักอ่าน</span>
+          </div>
+          <svg width="62" height="44" viewBox="0 0 62 44" fill="none">
+            <polygon points="31,4 6,20 56,20" fill="#12453b"/>
+            <rect x="11" y="20" width="40" height="22" rx="2" fill="#fffdf8" stroke="#c8553d" stroke-width="2"/>
+            <rect x="17" y="25" width="9" height="9" rx="1.5" fill="#f2c14e"/>
+            <rect x="33" y="26" width="10" height="16" rx="1" fill="#c8553d"/>
+          </svg>
+        </div>
+
+        <!-- The User's Pixel Sports Car Bookmobile! -->
+        <div id="book-van" class="book-van-wrapper" title="รถสปอร์ตส่งหนังสือคู่ใจ (คลิกเพื่อเบิ้ลเครื่อง!)">
+          <div class="van-flip w-full h-full cursor-pointer relative flex items-end justify-center">
+            <!-- Stacked Books on Roof when carrying cargo -->
+            <div id="van-cargo-books" class="transition-opacity duration-300 opacity-0 absolute -top-3.5 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20">
+              <div class="w-5 h-1.5 rounded-xs bg-[#f2c14e] border border-[#0f172a]"></div>
+              <div class="w-7 h-1.5 rounded-xs bg-[#c8553d] border border-[#0f172a] -mt-0.5"></div>
+              <div class="w-8 h-1.5 rounded-xs bg-[#12453b] border border-[#0f172a] -mt-0.5"></div>
+            </div>
+            <img src="r34_pixel_car.png" alt="รถส่งหนังสือ" class="w-full h-auto object-contain pixel-art drop-shadow-md select-none pointer-events-none">
+          </div>
+        </div>
+      </div>
+      <div class="road-dashes"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-20">
+
+    <!-- Quick Stats Banner -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#12453b]/10 text-[#12453b] flex items-center justify-center shrink-0">
+          <i data-lucide="books" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">หนังสือทั้งหมด</div>
+          <div id="stat-total" class="text-xl font-medium text-[#12453b]">0 เล่ม</div>
+        </div>
+      </div>
+
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#268a5e]/15 text-[#268a5e] flex items-center justify-center shrink-0">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">พร้อมให้ยืม</div>
+          <div id="stat-available" class="text-xl font-medium text-[#268a5e]">0 เล่ม</div>
+        </div>
+      </div>
+
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#c8553d]/15 text-[#c8553d] flex items-center justify-center shrink-0">
+          <i data-lucide="book-up" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">ถูกยืมออก</div>
+          <div id="stat-borrowed" class="text-xl font-medium text-[#c8553d]">0 เล่ม</div>
+        </div>
+      </div>
+
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-3.5 flex items-center gap-3 shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-[#f2c14e]/30 text-[#9c6b08] flex items-center justify-center shrink-0">
+          <i data-lucide="route" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">เที่ยวรถส่ง-รับ</div>
+          <div id="stat-trips" class="text-xl font-medium text-[#9c6b08]">0 เที่ยว</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: CATALOG -->
+    <section id="view-catalog" class="tab-view space-y-5">
+      <!-- Search & Filter Bar -->
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="search-input" type="text" placeholder="ค้นหาชื่อหนังสือ, ผู้แต่ง หรือหมวดหมู่..."
+            class="w-full pl-10 pr-4 py-2 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white transition">
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="category-filter" aria-label="กรองตามหมวดหมู่"
+            class="px-3 py-2 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b]">
+            <option value="all">ทุกหมวดหมู่</option>
+            <option value="ยานยนต์ & แต่งรถ">ยานยนต์ & แต่งรถ</option>
+            <option value="วรรณกรรม">วรรณกรรม</option>
+            <option value="เทคโนโลยี">เทคโนโลยี</option>
+            <option value="จิตวิทยา">จิตวิทยา</option>
+            <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
+            <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+          </select>
+          <select id="status-filter" aria-label="กรองตามสถานะ"
+            class="px-3 py-2 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b]">
+            <option value="all">ทุกสถานะ</option>
+            <option value="available">พร้อมให้ยืม</option>
+            <option value="borrowed">ถูกยืมอยู่</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Books Grid -->
+      <div id="books-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 2: BORROWED BOOKS -->
+    <section id="view-borrowed" class="tab-view hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-medium text-[#12453b]">รายการหนังสือที่กำลังถูกยืม</h2>
+          <p class="text-sm text-slate-600 font-body">กดปุ่ม "เรียกรถมารับคืน" เพื่อให้รถตู้วิ่งไปรับหนังสือกลับเข้าชั้นห้องสมุด</p>
+        </div>
+      </div>
+      <div id="borrowed-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: ADD NEW BOOK -->
+    <section id="view-add" class="tab-view hidden max-w-xl mx-auto">
+      <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-6 shadow-sm">
+        <div class="flex items-center gap-3 mb-5 pb-4 border-b border-[#e9f0ec]">
+          <div class="w-10 h-10 rounded-xl bg-[#12453b] text-[#f2c14e] flex items-center justify-center">
+            <i data-lucide="book-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-medium text-[#12453b]">ลงทะเบียนหนังสือใหม่เข้าชั้น</h2>
+            <p class="text-xs text-slate-500 font-body">เพิ่มหนังสือเล่มใหม่เพื่อให้สมาชิกสั่งเรียกรถไปส่งได้ทันที</p>
+          </div>
+        </div>
+
+        <form id="add-book-form" class="space-y-4">
+          <div>
+            <label for="book-title" class="block text-sm font-normal text-[#12453b] mb-1">ชื่อหนังสือ *</label>
+            <input id="book-title" type="text" required placeholder="เช่น เจ้าชายน้อย (The Little Prince)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="book-author" class="block text-sm font-normal text-[#12453b] mb-1">ผู้แต่ง *</label>
+              <input id="book-author" type="text" required placeholder="เช่น อ็องตวน เดอ แซ็งแตกซูว์เปรี"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+            </div>
+            <div>
+              <label for="book-category" class="block text-sm font-normal text-[#12453b] mb-1">หมวดหมู่</label>
+              <select id="book-category"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+                <option value="ยานยนต์ & แต่งรถ">ยานยนต์ & แต่งรถ</option>
+                <option value="วรรณกรรม">วรรณกรรม</option>
+                <option value="เทคโนโลยี">เทคโนโลยี</option>
+                <option value="จิตวิทยา">จิตวิทยา</option>
+                <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
+                <option value="วิทยาศาสตร์">วิทยาศาสตร์</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="book-code" class="block text-sm font-normal text-[#12453b] mb-1">รหัสชั้นหนังสือ</label>
+              <input id="book-code" type="text" placeholder="เช่น MAG-003"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+            </div>
+            <div>
+              <label for="book-color" class="block text-sm font-normal text-[#12453b] mb-1">สีสันปกสำรอง</label>
+              <select id="book-color"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+                <option value="#1e3a8a">น้ำเงินสปอร์ต (Bayside Blue)</option>
+                <option value="#12453b">เขียวป่าสน (Forest Green)</option>
+                <option value="#c8553d">ส้มอิฐอบอุ่น (Terracotta)</option>
+                <option value="#8c4a6b">ม่วงพลัม (Plum Berry)</option>
+                <option value="#b87d14">เหลืองอำพัน (Warm Amber)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="book-cover-file" class="block text-sm font-normal text-[#12453b] mb-1">รูปภาพปกหนังสือ (อัปโหลดรูปปกได้)</label>
+            <input id="book-cover-file" type="file" accept="image/*"
+              class="w-full px-3 py-2 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#12453b] file:text-white hover:file:bg-[#0b2d26] cursor-pointer">
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" id="cancel-add-btn" class="px-4 py-2.5 rounded-xl border border-[#cbd7d1] text-sm text-slate-600 hover:bg-slate-100 transition">
+              ยกเลิก
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#12453b] text-white text-sm font-normal hover:bg-[#0b2d26] transition flex items-center gap-2 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>บันทึกเข้าชั้นหนังสือ</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: VAN TRIP HISTORY -->
+    <section id="view-history" class="tab-view hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-medium text-[#12453b]">สมุดบันทึกการเดินรถยืม-คืนหนังสือ</h2>
+          <p class="text-sm text-slate-600 font-body">ติดตามทุกเที่ยววิ่งของรถตู้ห้องสมุดที่ไปส่งและรับหนังสือ</p>
+        </div>
+        <button type="button" id="reset-demo-btn" class="text-xs px-3 py-1.5 rounded-lg border border-[#cbd7d1] bg-white text-slate-600 hover:bg-slate-50 transition">
+          รีเซ็ตข้อมูลเริ่มต้น
+        </button>
+      </div>
+      <div id="history-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Borrow Modal (In-page Dialog instead of prompt/alert) -->
+  <div id="borrow-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#f2c14e]/30 text-[#12453b] flex items-center justify-center shrink-0">
+            <i data-lucide="truck" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-medium text-[#12453b]">เรียกรถขับไปส่งหนังสือ</h3>
+            <p id="modal-book-title" class="text-xs text-slate-500 font-body line-clamp-1">ชื่อหนังสือ</p>
+          </div>
+        </div>
+        <button type="button" id="close-modal-btn" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="borrow-confirm-form" class="space-y-4">
+        <input type="hidden" id="modal-book-id">
+        <div>
+          <label for="borrower-name" class="block text-sm font-normal text-[#12453b] mb-1">ชื่อผู้ยืมหนังสือ *</label>
+          <input id="borrower-name" type="text" required placeholder="เช่น น้องแพรว, คุณต้นกล้า"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+        </div>
+        <div>
+          <label for="borrow-days" class="block text-sm font-normal text-[#12453b] mb-1">ระยะเวลายืม</label>
+          <select id="borrow-days"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#cbd7d1] bg-[#f7faf8] text-sm focus:outline-none focus:border-[#12453b] focus:bg-white">
+            <option value="7">7 วัน (มาตรฐาน)</option>
+            <option value="14">14 วัน (อ่านจุใจ)</option>
+            <option value="3">3 วัน (อ่านด่วน)</option>
+          </select>
+        </div>
+        <div class="bg-[#eef6f2] rounded-xl p-3 text-xs text-[#12453b] flex items-center gap-2.5 font-body">
+          <span class="text-base">🚐</span>
+          <span>เมื่อกดยืนยัน รถตู้คันเล็กจะบรรทุกหนังสือขับจากห้องสมุดไปส่งถึงบ้านทันที!</span>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancel-modal-btn" class="px-4 py-2 rounded-xl border border-[#cbd7d1] text-sm text-slate-600 hover:bg-slate-100">
+            ยกเลิก
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#12453b] text-white text-sm font-normal hover:bg-[#0b2d26] flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>ออกรถส่งหนังสือเลย</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'bookmobile_library_state_v2';
+
+  const DEFAULT_BOOKS = [
+    {
+      id: 'b-xo-01',
+      code: 'MAG-001',
+      title: 'XO Autosport (ฉบับพิเศษ JDM Legend)',
+      author: 'กองบรรณาธิการ XO Autosport',
+      category: 'ยานยนต์ & แต่งรถ',
+      color: '#1e3a8a',
+      cover: 'cover_xo_autosport.jpg',
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-opt2-02',
+      code: 'MAG-002',
+      title: 'Option 2 Japan (Street & Drift Tuning)',
+      author: 'San-ei Shobo Publishing (Japan)',
+      category: 'ยานยนต์ & แต่งรถ',
+      color: '#b91c1c',
+      cover: 'cover_option2_japan.jpg',
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-101',
+      code: 'LIB-101',
+      title: 'เจ้าชายน้อย (The Little Prince)',
+      author: 'อ็องตวน เดอ แซ็งแตกซูว์เปรี',
+      category: 'วรรณกรรม',
+      color: '#12453b',
+      cover: null,
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-102',
+      code: 'LIB-102',
+      title: 'Atomic Habits เพราะชีวิตดีได้กว่าที่เป็น',
+      author: 'James Clear',
+      category: 'จิตวิทยา',
+      color: '#c8553d',
+      status: 'borrowed',
+      borrower: 'คุณมินตรา',
+      dueDate: getFutureDate(5)
+    },
+    {
+      id: 'b-103',
+      code: 'LIB-103',
+      title: 'Designing Data-Intensive Applications',
+      author: 'Martin Kleppmann',
+      category: 'เทคโนโลยี',
+      color: '#2b5b84',
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-104',
+      code: 'LIB-104',
+      title: 'เซเปียนส์ ประวัติย่อมนุษยชาติ',
+      author: 'Yuval Noah Harari',
+      category: 'ประวัติศาสตร์',
+      color: '#b87d14',
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-105',
+      code: 'LIB-105',
+      title: 'จักรวาลในเปลือกนัท (The Universe in a Nutshell)',
+      author: 'Stephen Hawking',
+      category: 'วิทยาศาสตร์',
+      color: '#8c4a6b',
+      status: 'available',
+      borrower: null,
+      dueDate: null
+    },
+    {
+      id: 'b-106',
+      code: 'LIB-106',
+      title: 'ปาฏิหาริย์ร้านชำของคุณนามิยะ',
+      author: 'ฮิงาชิโนะ เคโงะ',
+      category: 'วรรณกรรม',
+      color: '#268a5e',
+      status: 'borrowed',
+      borrower: 'น้องภูมิ',
+      dueDate: getFutureDate(2)
+    }
+  ];
+
+  const DEFAULT_HISTORY = [
+    {
+      id: 'h-1',
+      type: 'borrow',
+      bookTitle: 'Atomic Habits เพราะชีวิตดีได้กว่าที่เป็น',
+      person: 'คุณมินตรา',
+      time: 'วันนี้ 10:15 น.'
+    },
+    {
+      id: 'h-2',
+      type: 'borrow',
+      bookTitle: 'ปาฏิหาริย์ร้านชำของคุณนามิยะ',
+      person: 'น้องภูมิ',
+      time: 'เมื่อวาน 16:40 น.'
+    }
+  ];
+
+  function getFutureDate(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function getNowTime() {
+    const d = new Date();
+    return 'วันนี้ ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+  }
+
+  let state = loadState();
+  let activeTab = 'catalog';
+  let isVanBusy = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.books) && Array.isArray(parsed.history)) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return {
+      books: JSON.parse(JSON.stringify(DEFAULT_BOOKS)),
+      history: JSON.parse(JSON.stringify(DEFAULT_HISTORY))
+    };
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  // DOM References
+  const bookVan = document.getElementById('book-van');
+  const vanCargoBooks = document.getElementById('van-cargo-books');
+  const vanStatusText = document.getElementById('van-status-text');
+  const vanStatusDot = document.getElementById('van-status-dot');
+  const roadStage = document.getElementById('road-stage');
+
+  function getTrackPositions() {
+    const container = roadStage.querySelector('.max-w-5xl');
+    const width = container ? container.clientWidth : window.innerWidth;
+    const leftPark = 88;
+    const rightPark = Math.max(leftPark + 120, width - 224);
+    return { leftPark, rightPark };
+  }
+
+  function parkVanAtLibrary() {
+    const { leftPark } = getTrackPositions();
+    bookVan.classList.remove('driving');
+    bookVan.classList.add('facing-right');
+    bookVan.style.left = leftPark + 'px';
+    vanCargoBooks.classList.add('opacity-0');
+  }
+
+  window.addEventListener('resize', () => {
+    if (!isVanBusy) {
+      parkVanAtLibrary();
+    }
+  });
+
+  // Car Animation Sequence: Borrow (Library -> House facing right -> Return facing left)
+  function runVanBorrowMission(bookTitle, borrowerName, onComplete) {
+    if (isVanBusy) {
+      onComplete();
+      return;
+    }
+    isVanBusy = true;
+    const { leftPark, rightPark } = getTrackPositions();
+
+    // Step 1: Load books on roof & drive right to reader's house
+    vanCargoBooks.classList.remove('opacity-0');
+    bookVan.classList.add('facing-right', 'driving');
+    vanStatusDot.className = 'w-2 h-2 rounded-full bg-[#f2c14e] animate-ping';
+    vanStatusText.textContent = `🏎️ กำลังขับนำ "${bookTitle}" ไปส่งให้ ${borrowerName}...`;
+    bookVan.style.left = rightPark + 'px';
+
+    // Step 2: Arrive at house, drop off books
+    setTimeout(() => {
+      bookVan.classList.remove('driving');
+      vanCargoBooks.classList.add('opacity-0');
+      vanStatusDot.className = 'w-2 h-2 rounded-full bg-[#268a5e]';
+      vanStatusText.textContent = `📦 ส่งหนังสือถึงมือ ${borrowerName} เรียบร้อย! กำลังวนรถกลับ...`;
+
+      // Step 3: Turn left (natural sprite orientation) and drive back to library
+      setTimeout(() => {
+        bookVan.classList.remove('facing-right');
+        bookVan.classList.add('driving');
+        bookVan.style.left = leftPark + 'px';
+
+        // Step 4: Parked back at library facing right
+        setTimeout(() => {
+          bookVan.classList.remove('driving');
+          bookVan.classList.add('facing-right');
+          vanStatusText.textContent = 'รถห้องสมุดจอดรอรับคำสั่งยืม-คืนหนังสืออยู่ที่หน้าห้องสมุด';
+          isVanBusy = false;
+          onComplete();
+        }, 1150);
+      }, 650);
+    }, 1200);
+  }
+
+  // Car Animation Sequence: Return (Library -> House facing right -> Pick up books -> Return facing left)
+  function runVanReturnMission(bookTitle, borrowerName, onComplete) {
+    if (isVanBusy) {
+      onComplete();
+      return;
+    }
+    isVanBusy = true;
+    const { leftPark, rightPark } = getTrackPositions();
+
+    // Step 1: Drive empty to reader's house
+    vanCargoBooks.classList.add('opacity-0');
+    bookVan.classList.add('facing-right', 'driving');
+    vanStatusDot.className = 'w-2 h-2 rounded-full bg-[#c8553d] animate-ping';
+    vanStatusText.textContent = `🏎️ กำลังขับไปรับคืน "${bookTitle}" จากบ้าน ${borrowerName}...`;
+    bookVan.style.left = rightPark + 'px';
+
+    // Step 2: Pick up books at house
+    setTimeout(() => {
+      bookVan.classList.remove('driving');
+      vanCargoBooks.classList.remove('opacity-0');
+      vanStatusDot.className = 'w-2 h-2 rounded-full bg-[#f2c14e]';
+      vanStatusText.textContent = `📚 รับหนังสือขึ้นรถแล้ว! กำลังนำกลับเข้าชั้นห้องสมุด...`;
+
+      // Step 3: Drive back left with books on roof
+      setTimeout(() => {
+        bookVan.classList.remove('facing-right');
+        bookVan.classList.add('driving');
+        bookVan.style.left = leftPark + 'px';
+
+        // Step 4: Unload at library
+        setTimeout(() => {
+          bookVan.classList.remove('driving');
+          bookVan.classList.add('facing-right');
+          vanCargoBooks.classList.add('opacity-0');
+          vanStatusDot.className = 'w-2 h-2 rounded-full bg-[#268a5e]';
+          vanStatusText.textContent = `✨ คืนหนังสือ "${bookTitle}" เข้าชั้นเรียบร้อย!`;
+          isVanBusy = false;
+          onComplete();
+        }, 1150);
+      }, 650);
+    }, 1200);
+  }
+
+  // Click car to rev engine playfully
+  bookVan.addEventListener('click', () => {
+    if (isVanBusy) return;
+    vanStatusText.textContent = '🏎️ บรื้นๆ ปัง! รถสปอร์ตส่งหนังสือคู่ใจพร้อมออกวิ่งทุกเล่มครับ';
+    bookVan.style.transform = 'translateY(-5px)';
+    setTimeout(() => {
+      bookVan.style.transform = '';
+    }, 220);
+  });
+
+  // Toast Helper
+  function showToast(message, tone = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const bg = tone === 'warning' ? 'bg-[#c8553d]' : 'bg-[#12453b]';
+    toast.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm flex items-center gap-2 animate-pop pointer-events-auto border border-white/15`;
+    toast.innerHTML = `<span>${tone === 'warning' ? '🚐' : '✅'}</span><span>${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(6px)';
+      toast.style.transition = 'all 0.25s ease';
+      setTimeout(() => toast.remove(), 260);
+    }, 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Tab Switching
+  function switchTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const isMatch = btn.dataset.tab === tabName;
+      if (isMatch) {
+        btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-1.5 bg-[#f2c14e] text-[#12453b] font-medium shadow-sm';
+      } else {
+        btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-sm font-normal transition flex items-center gap-1.5 text-white/90 hover:bg-white/10';
+      }
+    });
+
+    document.querySelectorAll('.tab-view').forEach(view => {
+      view.classList.add('hidden');
+    });
+    const target = document.getElementById('view-' + tabName);
+    if (target) target.classList.remove('hidden');
+    renderAll();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Render Book Card HTML
+  function renderBookCard(book) {
+    const isAvailable = book.status === 'available';
+    const badgeHtml = isAvailable
+      ? `<span class="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-[#268a5e]/15 text-[#268a5e] font-normal">
+           <span class="w-1.5 h-1.5 rounded-full bg-[#268a5e]"></span>พร้อมให้ยืม
+         </span>`
+      : `<span class="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-[#c8553d]/15 text-[#c8553d] font-normal">
+           <span class="w-1.5 h-1.5 rounded-full bg-[#c8553d]"></span>ถูกยืมโดย ${escapeHtml(book.borrower)}
+         </span>`;
+
+    const actionBtn = isAvailable
+      ? `<button type="button" data-action="open-borrow" data-id="${escapeHtml(book.id)}"
+           class="px-3.5 py-2 rounded-xl bg-[#12453b] hover:bg-[#0b2d26] text-white text-xs sm:text-sm font-normal transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+           <span>🚐 เรียกรถไปส่ง (ยืม)</span>
+         </button>`
+      : `<button type="button" data-action="return-book" data-id="${escapeHtml(book.id)}"
+           class="px-3.5 py-2 rounded-xl bg-[#f2c14e] hover:bg-[#e5b33d] text-[#12453b] text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+           <span>🚐 เรียกรถมารับคืน</span>
+         </button>`;
+
+    return `
+      <article class="book-card p-4 flex gap-3.5 items-stretch">
+        <!-- Book Cover Thumbnail or Spine -->
+        ${book.cover
+          ? `<div class="w-16 sm:w-20 rounded-xl shrink-0 overflow-hidden border border-[#cbd7d1] shadow-xs relative bg-slate-900">
+               <img src="${escapeHtml(book.cover)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover">
+               <span class="absolute bottom-1 left-1 right-1 text-center bg-black/70 backdrop-blur-2xs text-white text-[9px] font-mono px-1 py-0.2 rounded">${escapeHtml(book.code)}</span>
+             </div>`
+          : `<div class="w-16 sm:w-20 rounded-xl shrink-0 flex flex-col justify-between p-2 text-white shadow-inner relative overflow-hidden" style="background-color: ${escapeHtml(book.color)}">
+               <div class="w-full h-1 bg-white/25 rounded-full"></div>
+               <div class="text-[9px] font-mono opacity-85 tracking-wider">${escapeHtml(book.code)}</div>
+               <div class="w-4 h-4 rounded-full bg-[#f2c14e]/90 self-end"></div>
+             </div>`
+        }
+
+        <!-- Book Details -->
+        <div class="flex-1 min-w-0 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#e9f0ec] text-[#12453b] font-normal">${escapeHtml(book.category)}</span>
+              ${badgeHtml}
+            </div>
+            <h3 class="text-base font-medium text-[#162b27] leading-snug line-clamp-1" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
+            <p class="text-xs text-slate-500 font-body mt-0.5">โดย ${escapeHtml(book.author)}</p>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-[#eef3f0] flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-[11px] text-slate-500 font-body">
+              ${isAvailable ? 'จอดพร้อมส่งที่ชั้น ' + escapeHtml(book.code) : 'กำหนดส่งคืน: <strong class="text-[#c8553d] font-medium">' + escapeHtml(book.dueDate) + '</strong>'}
+            </div>
+            ${actionBtn}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderAll() {
+    // Stats
+    const total = state.books.length;
+    const borrowedBooks = state.books.filter(b => b.status === 'borrowed');
+    const availableCount = total - borrowedBooks.length;
+
+    document.getElementById('stat-total').textContent = total + ' เล่ม';
+    document.getElementById('stat-available').textContent = availableCount + ' เล่ม';
+    document.getElementById('stat-borrowed').textContent = borrowedBooks.length + ' เล่ม';
+    document.getElementById('stat-trips').textContent = state.history.length + ' เที่ยว';
+    document.getElementById('nav-borrowed-count').textContent = borrowedBooks.length;
+
+    // Catalog Filter
+    const query = document.getElementById('search-input').value.trim().toLowerCase();
+    const catFilter = document.getElementById('category-filter').value;
+    const stFilter = document.getElementById('status-filter').value;
+
+    const filteredBooks = state.books.filter(b => {
+      const matchQuery = !query ||
+        b.title.toLowerCase().includes(query) ||
+        b.author.toLowerCase().includes(query) ||
+        b.code.toLowerCase().includes(query);
+      const matchCat = catFilter === 'all' || b.category === catFilter;
+      const matchStatus = stFilter === 'all' || b.status === stFilter;
+      return matchQuery && matchCat && matchStatus;
+    });
+
+    const booksGrid = document.getElementById('books-grid');
+    if (filteredBooks.length === 0) {
+      booksGrid.innerHTML = `
+        <div class="col-span-full bg-[#fffdf8] border border-dashed border-[#cbd7d1] rounded-2xl p-10 text-center">
+          <div class="text-3xl mb-2">🔍</div>
+          <p class="text-sm text-slate-600">ไม่พบหนังสือที่ตรงกับเงื่อนไขการค้นหา</p>
+        </div>`;
+    } else {
+      booksGrid.innerHTML = filteredBooks.map(renderBookCard).join('');
+    }
+
+    // Borrowed List
+    const borrowedList = document.getElementById('borrowed-list');
+    if (borrowedBooks.length === 0) {
+      borrowedList.innerHTML = `
+        <div class="col-span-full bg-[#fffdf8] border border-dashed border-[#cbd7d1] rounded-2xl p-10 text-center">
+          <div class="text-3xl mb-2">🚐</div>
+          <p class="text-sm text-slate-600">ยังไม่มีหนังสือที่ถูกยืมในขณะนี้ ทุกเล่มอยู่ครบที่ชั้นหนังสือ!</p>
+        </div>`;
+    } else {
+      borrowedList.innerHTML = borrowedBooks.map(renderBookCard).join('');
+    }
+
+    // History List
+    const historyList = document.getElementById('history-list');
+    if (state.history.length === 0) {
+      historyList.innerHTML = `<div class="bg-[#fffdf8] border border-[#dce5e0] rounded-2xl p-8 text-center text-sm text-slate-500">ยังไม่มีประวัติการเดินรถ</div>`;
+    } else {
+      historyList.innerHTML = state.history.map(item => {
+        const isBorrow = item.type === 'borrow';
+        return `
+          <div class="bg-[#fffdf8] border border-[#dce5e0] rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg ${isBorrow ? 'bg-[#12453b]/10 text-[#12453b]' : 'bg-[#f2c14e]/35 text-[#8c5d05]'} flex items-center justify-center shrink-0 text-base">
+                ${isBorrow ? '🚐➡️' : '⬅️🚐'}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-normal text-[#162b27] truncate">
+                  ${isBorrow ? 'ขับไปส่งยืม:' : 'ขับไปรับคืน:'} <span class="font-medium">${escapeHtml(item.bookTitle)}</span>
+                </div>
+                <div class="text-xs text-slate-500 font-body">ผู้ติดต่อ: ${escapeHtml(item.person)}</div>
+              </div>
+            </div>
+            <span class="text-xs text-slate-400 shrink-0 font-body">${escapeHtml(item.time)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Event Delegation for Borrow / Return Buttons
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+
+    const action = btn.dataset.action;
+    const bookId = btn.dataset.id;
+    const book = state.books.find(b => b.id === bookId);
+    if (!book) return;
+
+    if (action === 'open-borrow') {
+      document.getElementById('modal-book-id').value = book.id;
+      document.getElementById('modal-book-title').textContent = `${book.title} (${book.code})`;
+      document.getElementById('borrower-name').value = '';
+      const modal = document.getElementById('borrow-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('borrower-name').focus(), 50);
+    }
+
+    if (action === 'return-book') {
+      const prevBorrower = book.borrower || 'สมาชิก';
+      book.status = 'available';
+      book.borrower = null;
+      book.dueDate = null;
+
+      state.history.unshift({
+        id: 'h-' + Date.now(),
+        type: 'return',
+        bookTitle: book.title,
+        person: prevBorrower,
+        time: getNowTime()
+      });
+
+      saveState();
+      renderAll();
+      showToast(`ส่งรถไปรับคืน "${book.title}" จาก ${prevBorrower} แล้ว`);
+      runVanReturnMission(book.title, prevBorrower, () => {});
+    }
+  });
+
+  // Modal Close & Submit
+  function closeBorrowModal() {
+    const modal = document.getElementById('borrow-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  document.getElementById('close-modal-btn').addEventListener('click', closeBorrowModal);
+  document.getElementById('cancel-modal-btn').addEventListener('click', closeBorrowModal);
+  document.getElementById('borrow-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'borrow-modal') closeBorrowModal();
+  });
+
+  document.getElementById('borrow-confirm-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bookId = document.getElementById('modal-book-id').value;
+    const borrower = document.getElementById('borrower-name').value.trim();
+    const days = parseInt(document.getElementById('borrow-days').value, 10) || 7;
+    const book = state.books.find(b => b.id === bookId);
+
+    if (!book || !borrower) return;
+
+    book.status = 'borrowed';
+    book.borrower = borrower;
+    book.dueDate = getFutureDate(days);
+
+    state.history.unshift({
+      id: 'h-' + Date.now(),
+      type: 'borrow',
+      bookTitle: book.title,
+      person: borrower,
+      time: getNowTime()
+    });
+
+    saveState();
+    closeBorrowModal();
+    renderAll();
+    showToast(`ออกรถนำ "${book.title}" ไปส่งให้ ${borrower} แล้ว!`);
+    runVanBorrowMission(book.title, borrower, () => {});
+  });
+
+  // Add New Book Form (supports optional cover image upload)
+  document.getElementById('add-book-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('book-title').value.trim();
+    const author = document.getElementById('book-author').value.trim();
+    const category = document.getElementById('book-category').value;
+    const codeInput = document.getElementById('book-code').value.trim();
+    const color = document.getElementById('book-color').value;
+    const fileInput = document.getElementById('book-cover-file');
+
+    if (!title || !author) return;
+
+    const finalizeAdd = (coverDataUrl) => {
+      const nextNum = 101 + state.books.length;
+      const newBook = {
+        id: 'b-' + Date.now(),
+        code: codeInput || ('LIB-' + nextNum),
+        title,
+        author,
+        category,
+        color,
+        cover: coverDataUrl || null,
+        status: 'available',
+        borrower: null,
+        dueDate: null
+      };
+
+      state.books.unshift(newBook);
+      saveState();
+      e.target.reset();
+      showToast(`เพิ่มหนังสือ "${title}" เข้าชั้นเรียบร้อย`);
+      switchTab('catalog');
+    };
+
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => finalizeAdd(reader.result);
+      reader.onerror = () => finalizeAdd(null);
+      reader.readAsDataURL(file);
+    } else {
+      finalizeAdd(null);
+    }
+  });
+
+  document.getElementById('cancel-add-btn').addEventListener('click', () => {
+    switchTab('catalog');
+  });
+
+  // Search & Filter Listeners
+  document.getElementById('search-input').addEventListener('input', renderAll);
+  document.getElementById('category-filter').addEventListener('change', renderAll);
+  document.getElementById('status-filter').addEventListener('change', renderAll);
+
+  // Reset Demo Data
+  document.getElementById('reset-demo-btn').addEventListener('click', () => {
+    state = {
+      books: JSON.parse(JSON.stringify(DEFAULT_BOOKS)),
+      history: JSON.parse(JSON.stringify(DEFAULT_HISTORY))
+    };
+    saveState();
+    renderAll();
+    parkVanAtLibrary();
+    vanStatusText.textContent = 'รีเซ็ตข้อมูลชั้นหนังสือและรถห้องสมุดเรียบร้อย';
+    showToast('รีเซ็ตข้อมูลเริ่มต้นเรียบร้อย');
+  });
+
+  // Init
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+  renderAll();
+  setTimeout(parkVanAtLibrary, 50);
+})();
+</script>
+</body>
+</html>
