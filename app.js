@@ -9,7 +9,7 @@ const card = (body, btn = '', cls = '') => `<article class="${cls}"><div>${body}
 const check = ({ data, error }) => { if (error) throw error; return data; };
 const go = (page, msg = '') => { note = msg; location.hash === '#' + page ? render() : location.hash = page; };
 const stamp = t => { stampEl.firstChild.textContent = t; stampEl.className = ''; void stampEl.offsetWidth; stampEl.className = 'show'; };
-const shelf = bs => `<div class="shelf">${bs.slice(0, 14).map((b, i) =>
+const shelf = bs => `<div class="shelf">${bs.slice(0, 15).map((b, i) =>
   `<i class="spine${b.borrowed ? ' out' : ''}" style="--c:${COLORS[i % 6]};--h:${110 + (i * 37) % 46}px" title="${h(b.title)}${b.borrowed ? ' (ถูกยืม)' : ''}">${h(b.title)}</i>`).join('')}</div>`;
 
 async function render() {
