@@ -3,7 +3,9 @@
 1. สร้างโปรเจกต์ที่ supabase.com แล้วรัน `supabase.sql` ใน SQL Editor
 2. Authentication > Sign In / Providers > Email: ปิด Confirm email
 3. ใส่ Project URL และ publishable key ใน `config.js`
-4. สมัครผ่านเว็บ 3 สมาชิก และ admin@example.com (ออกจากระบบก่อนสมัครบัญชีถัดไป) แล้วรัน `seed.sql`
+4. สมัครผ่านเว็บ 4 บัญชีด้วยอีเมลจริง (ออกจากระบบก่อนสมัครบัญชีถัดไป) แก้อีเมลผู้ดูแลใน `seed.sql` แล้วรัน
+
+ถ้าเว็บขึ้น error ให้รัน `supabase.sql` ใหม่ได้เลย (รันซ้ำได้ และไม่ลบบัญชีผู้ใช้)
 
 ## อัปขึ้น GitHub
 1. สร้าง repository แล้วอัปโหลดไฟล์ทั้งหมดในโฟลเดอร์นี้ไว้ที่ชั้นบนสุด

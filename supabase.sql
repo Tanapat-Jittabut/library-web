@@ -1,3 +1,9 @@
+-- รันซ้ำได้: ลบของเดิมก่อนสร้างใหม่ (บัญชีผู้ใช้ใน Authentication ไม่ถูกลบ)
+drop view if exists public.book_status;
+drop table if exists public.borrows, public.books, public.profiles cascade;
+drop trigger if exists on_new_user on auth.users;
+drop function if exists public.new_user(), public.is_admin(), public.return_book(int);
+
 create table public.profiles(id uuid primary key references auth.users on delete cascade,
   fullname varchar(100) not null, phone varchar(10) not null,
   role varchar(10) not null default 'member' check (role in ('member','admin')));
@@ -16,6 +22,9 @@ begin
   return new;
 end $$;
 create trigger on_new_user after insert on auth.users for each row execute function public.new_user();
+-- สร้างโปรไฟล์ให้บัญชีที่สมัครไว้ก่อนหน้านี้
+insert into public.profiles(id, fullname, phone)
+select id, coalesce(raw_user_meta_data->>'fullname', email), coalesce(raw_user_meta_data->>'phone', '') from auth.users on conflict do nothing;
 
 create function public.is_admin() returns boolean language sql security definer set search_path = '' as
 $$ select exists(select 1 from public.profiles where id = auth.uid() and role = 'admin') $$;
@@ -42,6 +51,8 @@ grant select on public.books, public.book_status to anon, authenticated;
 grant select on public.profiles, public.borrows to authenticated;
 grant insert (title, author) on public.books to authenticated;
 grant insert (book_id) on public.borrows to authenticated;
+revoke execute on function public.new_user(), public.is_admin(), public.return_book(int) from public, anon, authenticated;
+grant execute on function public.is_admin(), public.return_book(int) to authenticated;
 
 insert into public.books(title, author) values
   ('การเขียนโปรแกรมเบื้องต้น','อ.วิชัย'), ('ระบบฐานข้อมูล','อ.สมศรี'), ('ออกแบบเว็บไซต์','อ.ปรีชา');
